@@ -1,0 +1,46 @@
+name: Cloudflare AI Model Audit
+
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: "0 6 * * 1"
+
+  push:
+    paths:
+      - "tools/cloudflare_model_audit.py"
+      - ".github/workflows/cloudflare-model-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Cloudflare Model Audit
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          python tools/cloudflare_model_audit.py
+
+      - name: Upload Audit Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-ai-model-audit
+          path: |
+            cloudflare_models.csv
+            cloudflare_audit.json
+          retention-days: 30
