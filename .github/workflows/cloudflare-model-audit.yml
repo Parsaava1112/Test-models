@@ -1,46 +1,47 @@
-name: Cloudflare AI Model Audit
+name: Danory Cloudflare AI Auditor V2
 
 on:
   workflow_dispatch:
 
   schedule:
-    - cron: "0 6 * * 1"
+    - cron: "30 6 * * 1"
 
   push:
     paths:
-      - "tools/cloudflare_model_audit.py"
-      - ".github/workflows/cloudflare-model-audit.yml"
+      - "tools/cloudflare_model_audit_v2.py"
+      - ".github/workflows/cloudflare-model-audit-v2.yml"
 
 permissions:
   contents: read
 
+concurrency:
+  group: cloudflare-ai-audit-v2
+  cancel-in-progress: false
+
 jobs:
   audit:
     runs-on: ubuntu-latest
-
     timeout-minutes: 15
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Python
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Run Cloudflare Model Audit
+      - name: Run read-only audit
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          python tools/cloudflare_model_audit.py
+        run: python tools/cloudflare_model_audit_v2.py
 
-      - name: Upload Audit Reports
+      - name: Upload audit reports
         uses: actions/upload-artifact@v4
         with:
-          name: cloudflare-ai-model-audit
-          path: |
-            cloudflare_models.csv
-            cloudflare_audit.json
+          name: danory-cloudflare-ai-audit-v2
+          path: reports/
+          if-no-files-found: error
           retention-days: 30
